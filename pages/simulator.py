@@ -16,20 +16,21 @@ from utils_area_trend import (
     CHART_CONFIG, PALETTE, JEONSE_COLOR, KOSIS_CAT_ICON, KOSIS_CAT_SHORT,
     lawd_label, load_data, load_jeonse, load_kosis, load_ecos,
     monthly_stats, kosis_city_keyword, match_kosis_region, kosis_summary,
+    my_home, is_my_apt,
 )
 import utils_market as mk
 
 inject_korean_font()
 
-# CLAUDE.md에 기록된 실제 보유 조건을 기본값으로 둔다 — 매번 입력하지 않아도
-# 열자마자 내 상황이 나오고, 조건을 바꿔보고 싶을 때만 건드리면 된다.
-DEFAULT_APT_KEYWORD = "센트럴자이"
-DEFAULT_APT_SUFFIX = "2단지"
-DEFAULT_PURCHASE_EOK = 3.20
-DEFAULT_LOAN_EOK = 1.00
-DEFAULT_RATE = 4.75
-DEFAULT_MONTHS = 480
-DEFAULT_FIRST_PAYMENT = 335_000   # 체증식 1회차(추정) — 실제 상환일정표 값으로 바꾸면 정확해짐
+# 실제 보유 조건은 Streamlit Secrets의 [my_home]에서 읽는다(공개 저장소라 코드에 적지 않는다).
+# 넣어두면 열자마자 내 상황이 나오고, 없으면 아래 예시값으로 시작한다.
+_home = my_home()
+# 예시값은 서로 맞물려 있다 — 1회차 납입액은 대출금·금리·기간으로 만들 수 있는 범위여야 한다
+DEFAULT_PURCHASE_EOK = float(_home.get("purchase_eok", 5.0))
+DEFAULT_LOAN_EOK = float(_home.get("loan_eok", 2.0))
+DEFAULT_RATE = float(_home.get("rate", 4.0))
+DEFAULT_MONTHS = int(_home.get("months", 360))
+DEFAULT_FIRST_PAYMENT = int(_home.get("first_payment", 850_000))   # 체증식 1회차
 
 LEVEL_STYLE = {
     "good":    ("✅", "#16a34a", "#dcfce7"),
@@ -58,7 +59,7 @@ with st.sidebar:
     st.markdown("**분석 대상 단지**")
     apt_list = sorted(df_all["apt_name"].dropna().unique())
     default_apt = next(
-        (a for a in apt_list if DEFAULT_APT_KEYWORD in a and DEFAULT_APT_SUFFIX in a),
+        (a for a in apt_list if is_my_apt(a)),
         apt_list[0] if apt_list else None,
     )
     apt = st.selectbox("단지", apt_list, index=apt_list.index(default_apt) if default_apt else 0)

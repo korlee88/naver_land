@@ -15,7 +15,10 @@
 //      (반드시 "수정"으로 같은 URL을 유지해야 db.py의 GAS_URL이 계속 작동함)
 
 const SHEET_NAME = "기록";
-const TOKEN = "MY_SECRET_TOKEN";
+// 토큰은 코드에 적지 않는다 — 이 파일은 공개 저장소에 있다.
+// Apps Script 편집기 → 프로젝트 설정 → 스크립트 속성에 TOKEN을 추가한다.
+// 앱 쪽 값은 Streamlit Secrets의 GAS_TOKEN이며 둘이 같아야 한다.
+const TOKEN = PropertiesService.getScriptProperties().getProperty("TOKEN");
 
 function _openSpreadsheet(spreadsheetId) {
   return spreadsheetId
@@ -27,7 +30,7 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
 
-    if (!body || body.token !== TOKEN) {
+    if (!TOKEN || !body || body.token !== TOKEN) {
       return ContentService.createTextOutput("Unauthorized");
     }
 
@@ -63,7 +66,7 @@ function doPost(e) {
 
 function doGet(e) {
   try {
-    if (e.parameter.token !== TOKEN) {
+    if (!TOKEN || e.parameter.token !== TOKEN) {
       return ContentService
         .createTextOutput(JSON.stringify({error: "Unauthorized"}))
         .setMimeType(ContentService.MimeType.JSON);

@@ -16,17 +16,13 @@ from utils_style import inject_korean_font
 from utils_area_trend import (
     PALETTE, JEONSE_COLOR, LAWD_HIER, _hex_to_rgba, lawd_label,
     load_data, load_rent_all, monthly_stats, trend_signal, pick_one,
+    my_home, is_my_apt,
 )
 import utils_market as mk
 
 inject_korean_font()
 
-MY_APT_KEYWORD = "센트럴자이"
-MY_APT_SUFFIX  = "2단지"
-MY_PRICE       = 3.20  # 매수가 (억)
-
-def _is_my_apt(name: str) -> bool:
-    return MY_APT_KEYWORD in name and MY_APT_SUFFIX in name
+MY_PRICE = my_home().get("purchase_eok")  # 매수가 (억) — Secrets에 없으면 None
 
 
 
@@ -76,7 +72,7 @@ def make_chart(stats: pd.DataFrame, cname: str, color: str,
             hovertemplate="%{x|%Y-%m} MA3 %{y:.2f}억<extra></extra>",
         ), row=1, col=1)
     # 매수가 기준선
-    if _is_my_apt(cname):
+    if MY_PRICE and is_my_apt(cname):
         fig.add_hline(y=MY_PRICE, row=1,
             line=dict(color="#e74c3c", width=1.5, dash="dash"),
             annotation_text=f"내 매수가 {MY_PRICE}억",
@@ -267,7 +263,7 @@ with st.sidebar:
     # 단지 선택 (선택 지역만)
     st.markdown("**단지 선택**")
     all_apts = sorted(df_filtered["apt_name"].unique())
-    priority = [a for a in all_apts if _is_my_apt(a)]
+    priority = [a for a in all_apts if is_my_apt(a)]
     rest     = [a for a in all_apts if a not in priority]
     apt_list = priority + rest
 
@@ -334,7 +330,7 @@ def _filter(df, cname):
 
 
 # ── 실거주 단지 KPI ────────────────────────────────────────────
-_my = next((a for a in selected if _is_my_apt(a)), None)
+_my = next((a for a in selected if is_my_apt(a)), None)
 if _my:
     dfc   = _filter(df_filtered,_my)
     stats = monthly_stats(dfc) if not dfc.empty else pd.DataFrame()
@@ -360,7 +356,8 @@ if _my:
         k1, k2, k3, k4 = st.columns(4)
         k1.metric("이번 달 평균", f"{cur:.2f}억",    f"{cur-prev:+.2f}억")
         k2.metric("이번 달 최저", f"{cur_min:.2f}억")
-        k3.metric("내 매수가",    f"{MY_PRICE:.2f}억", f"{cur_min-MY_PRICE:+.2f}억 (최저 기준)")
+        if MY_PRICE:
+            k3.metric("내 매수가", f"{MY_PRICE:.2f}억", f"{cur_min-MY_PRICE:+.2f}억 (최저 기준)")
         k4.metric("이번 달 거래", f"{int(stats['count'].iloc[-1])}건")
 
         # 전세가율 KPI (데이터 있을 때)

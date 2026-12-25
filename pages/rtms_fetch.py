@@ -15,7 +15,7 @@ import streamlit as st
 
 from db import (
     push_rtms_to_sheet, restore_rtms_from_sheet, backup_sheet_usage,
-    GAS_URL, GAS_TOKEN, RTMS_SHEET_ID, BACKUP_SHEET_URL,
+    GAS_URL, gas_token, RTMS_SHEET_ID, BACKUP_SHEET_URL,
 )
 from utils_style import inject_korean_font
 
@@ -30,8 +30,7 @@ API_URL_RENT  = "https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataS
 REGION_KEYWORDS: dict[str, list[str]] = {
     "41220": [],  # 평택시 — 전체 수집 (단지 미지정). 예전엔 관심 단지 키워드로만 걸러 받았으나,
                   # 국토부 실거래가의 공식 등록 단지명은 마케팅명과 표기/순서가 다를 수 있어
-                  # "평택센트럴자이 2단지"(내 매수 단지) 포함 상당수가 키워드 불일치로 조용히
-                  # 누락됐을 가능성이 높다 — 안성시와 같은 이유로 전체 수집으로 통일.
+                  # 상당수가 키워드 불일치로 조용히 누락됐을 가능성이 높다 — 안성시와 같은 이유로 전체 수집으로 통일.
     "43113": [],  # 청주 흥덕구 — 전체 수집 (단지 미지정)
     "43114": [],  # 청주 청원구 — 전체 수집 (단지 미지정)
     "41550": [],  # 안성시 — 전체 수집 (단지 미지정). 예전엔 "공도"/"우미린"만 걸러 받아
@@ -736,7 +735,7 @@ with b3:
                 try:
                     r = requests.get(
                         GAS_URL,
-                        params={"token": GAS_TOKEN, "sheet_name": sheet, "spreadsheet_id": RTMS_SHEET_ID},
+                        params={"token": gas_token(), "sheet_name": sheet, "spreadsheet_id": RTMS_SHEET_ID},
                         timeout=30,
                     )
                     if r.status_code != 200:
