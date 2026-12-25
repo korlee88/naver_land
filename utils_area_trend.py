@@ -13,6 +13,26 @@ import streamlit as st
 
 DB_PATH = os.environ.get("DB_PATH", "/tmp/naver_land.db")
 
+
+def my_home() -> dict:
+    """Streamlit Secrets의 [my_home] — 실제 보유 조건. 없으면 빈 dict.
+
+    이 저장소는 공개라 보유 단지·매수가·대출 조건을 코드에 적지 않는다.
+    """
+    try:
+        if "my_home" in st.secrets:
+            return dict(st.secrets["my_home"])
+    except Exception:
+        pass  # secrets.toml이 없는 로컬 실행
+    return {}
+
+
+def is_my_apt(name: str) -> bool:
+    """단지명이 [my_home].apt_keywords를 모두 포함하면 True. 설정이 없으면 항상 False."""
+    keywords = my_home().get("apt_keywords", [])
+    return bool(keywords) and all(str(k) in name for k in keywords)
+
+
 PALETTE = [
     "#4C72B0", "#DD8452", "#55A868", "#C44E52",
     "#8172B2", "#937860", "#DA8BC3", "#8C8C8C",

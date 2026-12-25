@@ -111,7 +111,25 @@ def _now_iso() -> str:
 # Auto Restore from Google Sheets
 # =========================
 GAS_URL   = "https://script.google.com/macros/s/AKfycbxSoKgcyvWAE6TotwZsLGwTPDmYoJptMcLJTvv_7SnsBnCNwN7SfSJRVf7P_HgOAZ1g0Q/exec"
-GAS_TOKEN = "MY_SECRET_TOKEN"
+# 교체 전 토큰. 공개 저장소 히스토리에 남아 있어 비밀이 아니다 — Apps Script와 Secrets의
+# 토큰을 새 값으로 바꾸기 전까지 백업이 끊기지 않게만 둔다. 교체가 끝나면 삭제한다.
+_LEGACY_GAS_TOKEN = "MY_SECRET_TOKEN"
+
+
+def gas_token() -> str:
+    """시트 백업 토큰. Streamlit Secrets → 환경변수 → 교체 전 토큰 순으로 읽는다.
+
+    모듈 상수로 두면 Secrets를 바꿔도 프로세스가 재시작될 때까지 옛 토큰을 쓰므로
+    요청할 때마다 읽는다.
+    """
+    try:
+        import streamlit as st
+        if "GAS_TOKEN" in st.secrets:
+            return str(st.secrets["GAS_TOKEN"])
+    except Exception:
+        pass  # secrets.toml이 없는 로컬 실행
+    return os.environ.get("GAS_TOKEN") or _LEGACY_GAS_TOKEN
+
 
 # "부동산" 시트(GAS_URL이 바인딩된 원래 스프레드시트)가 실거래가·매물 기록(raw "기록" 탭)만으로
 # 이미 구글시트 셀 한도(통합문서당 1천만 셀)에 근접해 있다 — 탭을 나눠도 한도는 스프레드시트
@@ -157,7 +175,7 @@ def push_rtms_to_sheet() -> tuple[int, int, str]:
             try:
                 resp = requests.post(
                     GAS_URL,
-                    json={"token": GAS_TOKEN, "rows": rows, "sheet_name": sheet_name,
+                    json={"token": gas_token(), "rows": rows, "sheet_name": sheet_name,
                           "spreadsheet_id": RTMS_SHEET_ID},
                     timeout=300,
                 )
@@ -192,7 +210,7 @@ def restore_rtms_from_sheet() -> tuple[int, int]:
     fetched_at = datetime.now().isoformat(timespec="seconds")
 
     def _fetch_rows(sheet_name):
-        r = requests.get(GAS_URL, params={"token": GAS_TOKEN, "sheet_name": sheet_name,
+        r = requests.get(GAS_URL, params={"token": gas_token(), "sheet_name": sheet_name,
                                            "spreadsheet_id": RTMS_SHEET_ID}, timeout=300)
         r.raise_for_status()
         return r.json().get("rows", [])
@@ -307,7 +325,7 @@ def push_kosis_to_sheet() -> tuple[int, str]:
     try:
         resp = requests.post(
             GAS_URL,
-            json={"token": GAS_TOKEN, "rows": rows_2d, "sheet_name": KOSIS_SHEET,
+            json={"token": gas_token(), "rows": rows_2d, "sheet_name": KOSIS_SHEET,
                   "spreadsheet_id": KOSIS_SHEET_ID},
             timeout=300,
         )
@@ -335,7 +353,7 @@ def restore_kosis_from_sheet() -> tuple[int, str]:
     "탭 자체가 없다"를 구분 못 하게 된다.
     """
     try:
-        r = requests.get(GAS_URL, params={"token": GAS_TOKEN, "sheet_name": KOSIS_SHEET,
+        r = requests.get(GAS_URL, params={"token": gas_token(), "sheet_name": KOSIS_SHEET,
                                            "spreadsheet_id": KOSIS_SHEET_ID}, timeout=300)
         r.raise_for_status()
         data = r.json()
@@ -406,7 +424,7 @@ def push_ecos_to_sheet() -> tuple[int, str]:
     try:
         resp = requests.post(
             GAS_URL,
-            json={"token": GAS_TOKEN, "rows": rows_2d, "sheet_name": ECOS_SHEET,
+            json={"token": gas_token(), "rows": rows_2d, "sheet_name": ECOS_SHEET,
                   "spreadsheet_id": BACKUP_SHEET_ID},
             timeout=300,
         )
@@ -429,7 +447,7 @@ def push_ecos_to_sheet() -> tuple[int, str]:
 def restore_ecos_from_sheet() -> tuple[int, str]:
     """구글시트 → ecos_stats 복원. 반환: (복원 건수, 오류메시지)"""
     try:
-        r = requests.get(GAS_URL, params={"token": GAS_TOKEN, "sheet_name": ECOS_SHEET,
+        r = requests.get(GAS_URL, params={"token": gas_token(), "sheet_name": ECOS_SHEET,
                                           "spreadsheet_id": BACKUP_SHEET_ID}, timeout=300)
         r.raise_for_status()
         data = r.json()
