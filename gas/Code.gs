@@ -10,15 +10,23 @@
 //
 // 재배포 방법:
 //   1. Apps Script 에디터에서 기존 코드를 이 내용으로 교체 후 저장(Ctrl+S)
+//      (토큰을 처음 만들거나 바꿀 때만 setupToken 실행)
 //   2. 배포 → 배포 관리 → 기존 배포 옆 연필(수정) 아이콘 클릭
 //   3. 버전: "새 버전" 선택 → 배포
 //      (반드시 "수정"으로 같은 URL을 유지해야 db.py의 GAS_URL이 계속 작동함)
 
 const SHEET_NAME = "기록";
 // 토큰은 코드에 적지 않는다 — 이 파일은 공개 저장소에 있다.
-// Apps Script 편집기 → 프로젝트 설정 → 스크립트 속성에 TOKEN을 추가한다.
-// 앱 쪽 값은 Streamlit Secrets의 GAS_TOKEN이며 둘이 같아야 한다.
+// 편집기 위쪽 함수 목록에서 setupToken을 골라 실행하면 새 토큰을 만들어 스크립트 속성에 저장하고,
+// Streamlit Secrets에 붙여넣을 한 줄을 실행 로그에 보여준다. 둘이 같아야 백업이 된다.
 const TOKEN = PropertiesService.getScriptProperties().getProperty("TOKEN");
+
+// 편집기에서만 실행한다. 다시 실행하면 토큰이 새로 바뀐다.
+function setupToken() {
+  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
+  PropertiesService.getScriptProperties().setProperty("TOKEN", token);
+  Logger.log('Streamlit Secrets 맨 위에 붙여넣기:\nGAS_TOKEN = "' + token + '"');
+}
 
 function _openSpreadsheet(spreadsheetId) {
   return spreadsheetId

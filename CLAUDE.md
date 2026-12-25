@@ -82,7 +82,7 @@ python fetch_rtms.py --key YOUR_API_KEY --months 24
 - 시스템 패키지: `packages.txt`에 `fonts-nanum` 명시 → 자동 설치
 - Secrets (대시보드 → Settings → Secrets):
   - `DB_PATH` 미설정 시 `/tmp/naver_land.db` 사용 (ephemeral, 재시작마다 초기화)
-  - `GAS_TOKEN` — 시트 백업 토큰. Apps Script의 스크립트 속성 `TOKEN`과 같은 값
+  - `GAS_TOKEN` — 시트 백업 토큰. Apps Script의 스크립트 속성 `TOKEN`과 같은 값 (`Code.gs`의 `setupToken()`이 만들어 준다)
   - `[my_home]` — 보유 조건 (선택). 가격 추이의 매수가 표시와 시뮬레이터 기본값에 쓴다. 키: `apt_keywords`(목록, 모두 포함하는 단지를 선택),
     `purchase_eok`, `loan_eok`, `rate`, `months`, `first_payment`
 - `.streamlit/config.toml` — `headless=true`, `enableCORS=false` 설정
